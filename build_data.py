@@ -77,7 +77,7 @@ def main(rid_path, con_path, crd_path, out_path):
             no_coord.append((sid, line, name))
             continue
         place = places.setdefault(name, {"name": name, "lat": pos[0], "lng": pos[1], "lines": {}})
-        item = place["lines"].setdefault(line, {"line": line, "ride": {}, "con": {}})
+        item = place["lines"].setdefault(line, {"line": line, "id": int(sid), "ride": {}, "con": {}})
         for day in ("wd", "sa", "su"):
             n = len(days.get((sid, day), ()))
             if n:

@@ -51,10 +51,17 @@
   .clock { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; min-width: 150px; white-space: nowrap; }
   .scrub-head .total { color: var(--muted); margin-right: auto; }
   .scrub-head button { border: 1px solid var(--ink); background: var(--surface); border-radius: 8px; padding: 5px 14px; min-width: 74px; }
-  #dayBars { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin-top: 10px; }
-  #dayBars button { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; }
-  #dayBars i { display: block; width: 100%; background: #c3cad6; border-radius: 4px 4px 0 0; }
-  #dayBars button[aria-pressed="true"] i { background: var(--ink); }
+  #dayBars { position: relative; display: flex; align-items: flex-end; height: 104px; margin-top: 6px; }
+  #dayBars button { position: relative; z-index: 1; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 2px; border: 0; background: none; }
+  #dayBars i { display: block; flex: 1; max-width: 12px; border-radius: 3px 3px 0 0; opacity: .4; transition: opacity .25s, height .4s; }
+  #dayBars i.on { background: var(--on); }
+  #dayBars i.off { background: var(--off); }
+  #dayBars button[aria-pressed="true"] i, #dayBars button:hover i { opacity: 1; }
+  #playhead { position: absolute; top: 0; bottom: 0; width: 5%; background: rgba(23,33,47,.08); border-bottom: 3px solid var(--ink); border-radius: 4px; pointer-events: none; transition: left .2s; }
+  .playing #playhead { transition: none; }
+  .playing .dot { transition: background-color .8s linear; }
+  .scrub-keys { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .scrub-keys b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
   #hourRange { width: 100%; accent-color: var(--ink); margin: 6px 0 0; }
   .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
   .badge { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; flex: none; }
@@ -84,18 +91,69 @@
   .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
   .val { text-align: right; font-weight: 600; }
   .heat { margin-top: 16px; }
-  .heatscroll { overflow-x: auto; }
-  .heat table { border-collapse: separate; border-spacing: 2px; min-width: 900px; table-layout: fixed; }
+  .heatbar { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 8px; }
+  .pick { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pick:empty, .pick[hidden] { display: none; }
+  .pick button { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 11px; }
+  .pick button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .peak { margin: 0 0 8px; font-weight: 700; }
+  .heatscroll { overflow: auto; max-height: 560px; }
+  .heat table { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; }
   .heat th, .heat td { border: 0; padding: 0; text-align: center; }
-  .heat th { font-weight: 500; color: var(--muted); }
-  .heat th:first-child { width: 64px; text-align: left; }
-  .heat td button { width: 100%; border: 0; border-radius: 4px; padding: 7px 0; font-size: 11px; }
+  .heat th { font-weight: 500; color: var(--muted); background: var(--surface); }
+  .heat thead th { position: sticky; top: 0; z-index: 2; padding-bottom: 3px; }
+  .heat th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .heat thead th:first-child { z-index: 3; }
+  .heat tbody th button { border: 0; background: none; padding: 2px 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .heat td button { width: 100%; border: 0; border-radius: 4px; padding: 6px 0; font-size: 11px; }
   .heat .cur button { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .filterbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .filterbar .pick { margin-right: auto; }
+  #share, #rankMore { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 12px; }
+  .more { margin: 10px 0 0; text-align: center; }
+  .level { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--bg); font-size: 12px; font-weight: 600; }
+  .facts { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+  .facts li { padding: 5px 0; border-bottom: 1px dotted var(--line); }
+  .mini th, .mini td { padding: 5px 8px; }
+  .compare { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .compare input[type=search] { flex: 1; width: auto; min-width: 0; padding: 6px 10px; }
+  .compare button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; }
+  /* 화면 구성: 지도와 상세를 한 화면 높이에 */
+  .wrap { max-width: 1600px; padding-top: 12px; }
+  header { gap: 10px; margin-bottom: 8px; align-items: center; }
+  header .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  h1 { font-size: 22px; }
+  header p { margin: 0; font-size: 13px; }
+  .filterbar { margin-bottom: 8px; }
+  .legend { padding: 7px 14px; gap: 4px 12px; }
+  .scrub { padding: 8px 14px 6px; }
+  .scrub-head { align-items: center; gap: 12px; }
+  .clock { font-size: 26px; min-width: 76px; }
+  .scrub-head .total { font-size: 13px; }
+  .scrub-keys { margin: 0; }
+  #dayBars { height: 48px; margin-top: 4px; }
+  #hourRange { margin-top: 2px; }
+  #panel { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .phead { padding: 14px 16px 0; border-bottom: 1px solid var(--line); }
+  .phead .stname { font-size: 21px; }
+  .ptabs { display: flex; margin-top: 8px; }
+  .ptabs button { flex: 1; border: 0; background: none; padding: 9px 0 8px; color: var(--muted); border-bottom: 3px solid transparent; }
+  .ptabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+  .pbody { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; }
+  .pbody > h3:first-child { margin-top: 12px; }
+  .pbody dl { margin-top: 12px; }
+  @media (min-width: 1001px) {
+    .hero { height: clamp(540px, calc(100vh - 118px), 920px); align-items: stretch; grid-template-columns: minmax(0, 1.8fr) minmax(360px, 1fr); }
+    .hero > .mapbox { display: flex; flex-direction: column; min-height: 0; }
+    .mapwrap { flex: 1; min-height: 0; }
+    #map { height: 100%; }
+    .hero > #panel { min-height: 0; }
+  }
   footer { margin-top: 24px; color: var(--muted); font-size: 12px; }
   footer li { margin-bottom: 3px; }
   footer a { color: inherit; }
   #tip { position: fixed; z-index: 100; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 7px 10px; border-radius: 8px; white-space: nowrap; display: none; }
-  @media (max-width: 1000px) { .hero, .two { grid-template-columns: minmax(0, 1fr); } #map { height: 420px; } }
+  @media (max-width: 1000px) { .hero, .two { grid-template-columns: minmax(0, 1fr); } #map { height: 420px; } .pbody { overflow: visible; } }
   @media (max-width: 560px) { ol.rank button { grid-template-columns: 140px 1fr 70px; } .clock { font-size: 32px; min-width: 0; } }
 </style>
 </head>
@@ -114,6 +172,11 @@
     <input type="search" id="search" list="stationList" placeholder="역 이름 검색 (예: 신림)" aria-label="역 이름 검색">
     <datalist id="stationList"></datalist>
   </header>
+
+  <div class="filterbar">
+    <div class="pick" id="lineFilter" role="group" aria-label="지도와 순위에 표시할 노선"></div>
+    <button type="button" id="share">이 화면 주소 복사</button>
+  </div>
 
   <main>
     <div class="hero">
@@ -136,11 +199,12 @@
           <div class="scrub-head">
             <div class="clock" id="clock" aria-live="polite"></div>
             <div class="total" id="total"></div>
+            <div class="scrub-keys"><span><b style="background:var(--on)"></b>승차</span><span><b style="background:var(--off)"></b>하차</span></div>
             <button type="button" id="play">재생</button>
           </div>
-          <div id="dayBars" aria-label="시간대별 전체 승차 인원"></div>
+          <div id="dayBars" aria-label="시간대별 전체 승차와 하차 인원"></div>
           <input type="range" id="hourRange" min="0" max="19" step="1" aria-label="시간대 선택">
-          <div class="axis"><span>첫차~06시</span><span>막대: 전체 역 승차 인원</span><span>24시 이후</span></div>
+          <div class="axis"><span>첫차~06시</span><span id="barCaption">막대: 전체 역 승차·하차 인원</span><span>24시 이후</span></div>
         </div>
       </section>
 
@@ -151,6 +215,11 @@
       <section class="box">
         <h2>승하차가 많은 역</h2>
         <p class="hint" id="rankRideHint"></p>
+        <div class="pick" id="rankMetric" role="group" aria-label="순위 기준">
+          <button type="button" data-v="sum" aria-pressed="true">승차+하차</button>
+          <button type="button" data-v="on" aria-pressed="false">승차</button>
+          <button type="button" data-v="off" aria-pressed="false">하차</button>
+        </div>
         <ol class="rank" id="rankRide"></ol>
       </section>
       <section class="box">
@@ -160,10 +229,25 @@
       </section>
     </div>
 
+    <p class="more"><button type="button" id="rankMore" aria-pressed="false">순위 30곳까지 보기</button></p>
+
     <section class="box heat">
       <h2>노선별 최고 혼잡도</h2>
-      <p class="hint">칸의 숫자는 그 노선에서 가장 붐비는 역·방향의 혼잡도(%)입니다. 칸을 누르면 해당 시간으로 이동합니다.</p>
-      <div class="heatscroll"><table id="heat"></table></div>
+      <p class="hint" id="heatHint"></p>
+      <div class="heatbar">
+        <div class="pick" id="heatLines" role="group" aria-label="노선 선택"></div>
+        <div class="pick" id="heatUnit" role="group" aria-label="시간 단위">
+          <button type="button" data-v="60" aria-pressed="true">1시간</button>
+          <button type="button" data-v="30" aria-pressed="false">30분</button>
+        </div>
+        <div class="pick" id="heatDir" role="group" aria-label="방향"></div>
+        <div class="pick" id="heatSort" role="group" aria-label="정렬">
+          <button type="button" data-v="order" aria-pressed="true">역 순서</button>
+          <button type="button" data-v="max" aria-pressed="false">혼잡한 순</button>
+        </div>
+      </div>
+      <p class="peak" id="heatPeak" role="status"></p>
+      <div class="heatscroll" id="heatScroll"><table id="heat"></table></div>
     </section>
   </main>
 
@@ -173,6 +257,7 @@
       <li>혼잡도: <a href="https://www.data.go.kr/data/15071311/fileData.do" target="_blank" rel="noopener">서울교통공사 지하철혼잡도정보</a>, 2026-09-30 기준 30분 단위 값. 100%는 열차 정원만큼 탄 상태입니다.</li>
       <li>역 좌표: Kakao Local 검색 값(2026-12-21 조회). 서울교통공사 좌표 파일은 일부 역이 실제 위치와 크게 달라 쓰지 않았습니다.</li>
       <li>9호선, 코레일·민자 노선 구간은 이 자료에 없습니다. 일부 환승역의 승하차는 한 노선에 합산되어 있습니다.</li>
+      <li>혼잡 수준 설명은 자료의 정의(좌석이 모두 차면 34%, 정원이면 100%)를 따릅니다.</li>
       <li>실시간 값이 아닙니다. 승하차는 평균, 혼잡도는 기준일의 통계입니다.</li>
     </ul>
   </footer>
@@ -201,7 +286,7 @@
     return [s, s + 1];
   }
 
-  var places = [], byName = {}, state = { day: "wd", hour: 3, sel: null, line: null };
+  var places = [], byName = {}, state = { tab: "sum", day: "wd", hour: 3, sel: null, line: null, filter: 0, metric: "sum", top: 10, vs: null };
   var map = null, dots = {}, overlays = {}, timer = null;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -210,9 +295,10 @@
   function conColor(v) { return v == null ? "#c3cad6" : v < 40 ? "var(--c1)" : v < 60 ? "var(--c2)" : v < 80 ? "var(--c3)" : v < 100 ? "var(--c4)" : "var(--c5)"; }
 
   // 역 전체(모든 노선 합) 승차/하차 배열
-  function ride(p, day) {
+  function ride(p, day, ln) {
     var on = new Array(20).fill(0), off = new Array(20).fill(0), has = false;
     p.lines.forEach(function (l) {
+      if (ln && l.line !== ln) return;
       var r = l.ride[day];
       if (!r) return;
       has = true;
@@ -231,9 +317,11 @@
     });
     return best;
   }
-  function placeCon(p, day, hour) {
+  function onLine(p, ln) { return !ln || p.lines.some(function (l) { return l.line === ln; }); }
+  function placeCon(p, day, hour, ln) {
     var best = null;
     p.lines.forEach(function (l) {
+      if (ln && l.line !== ln) return;
       var c = lineCon(l, day, hour);
       if (c && (!best || c.v > best.v)) { c.line = l.line; best = c; }
     });
@@ -252,7 +340,7 @@
 
   /* ---------- 선 차트 ---------- */
   function lineChart(el, labels, series, opt) {
-    var W = Math.max(el.clientWidth, 280), H = 190, L = 44, R = 8, T = 8, B = 22;
+    var W = Math.max(el.clientWidth, 280), H = 240, L = 44, R = 8, T = 8, B = 22;
     var max = opt.min || 1;
     series.forEach(function (s) { s.values.forEach(function (v) { if (v != null && v > max) max = v; }); });
     var step = Math.pow(10, Math.floor(Math.log10(max / 3)));
@@ -305,7 +393,11 @@
     var p = byName[state.sel], day = state.day, r = ride(p, day);
     var withCon = p.lines.filter(function (l) { return l.con[day]; });
     var line = withCon.filter(function (l) { return l.line === state.line; })[0] || withCon[0];
-    var html = '<div class="stname">' + p.lines.map(function (l) { return badge(l.line); }).join("") + esc(p.name) + "역</div>";
+    var head = '<div class="phead"><div class="stname">' + p.lines.map(function (l) { return badge(l.line); }).join("") + esc(p.name) + "역</div>" +
+      '<div class="ptabs" role="tablist">' + [["sum", "요약"], ["ride", "승하차"], ["con", "혼잡도"], ["vs", "비교"]].map(function (t) {
+        return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + "</button>";
+      }).join("") + "</div></div>";
+    var html = "", tab = state.tab;
     var peak = null;
     p.lines.forEach(function (l) {
       HOURS.forEach(function (_, i) {
@@ -322,9 +414,13 @@
         "<dt>승차가 가장 많은 때</dt><dd>" + HOURS[iOn] + " · " + num(r.on[iOn]) + "명</dd>" +
         "<dt>하차가 가장 많은 때</dt><dd>" + HOURS[iOff] + " · " + num(r.off[iOff]) + "명</dd>";
     }
-    if (peak) html += "<dt>가장 붐비는 때</dt><dd>" + SLOTS[peak.slot] + " " + peak.line + "호선 " + peak.dir + " " + peak.v + "%</dd>";
+    if (peak) html += "<dt>가장 붐비는 때</dt><dd>" + SLOTS[peak.slot] + " " + peak.line + "호선 " + peak.dir + " " + peak.v + '%<span class="level">' + level(peak.v) + "</span></dd>";
     html += "</dl>";
+    var mapLink = '<p class="hint" style="margin:14px 0 0"><a href="https://map.kakao.com/link/map/' + encodeURIComponent(p.name + "역") + "," + p.lat + "," + p.lng + '" target="_blank" rel="noopener">카카오맵에서 위치 보기</a></p>';
+    if (tab === "sum") html += factsHtml(p, line) + daysHtml(p) + mapLink;
+    else html = "";
 
+    if (tab === "ride") {
     html += "<h3>시간대별 승하차 (" + DAY_NAMES[day] + " 평균)</h3>";
     if (r) {
       html += '<div class="keys"><span><b style="background:var(--on)"></b>승차</span><span><b style="background:var(--off)"></b>하차</span></div><div class="chart" id="rideChart"></div>' +
@@ -333,6 +429,9 @@
       html += '<p class="hint">이 역의 승하차 자료는 없습니다.</p>';
     }
 
+    }
+
+    if (tab === "con") {
     html += "<h3>30분 단위 열차 혼잡도</h3>";
     if (line) {
       if (withCon.length > 1) {
@@ -350,18 +449,164 @@
     } else {
       html += '<p class="hint">이 역의 ' + DAY_NAMES[day] + " 혼잡도 자료는 없습니다.</p>";
     }
-    html += '<p class="hint" style="margin:14px 0 0"><a href="https://map.kakao.com/link/map/' + encodeURIComponent(p.name + "역") + "," + p.lat + "," + p.lng + '" target="_blank" rel="noopener">카카오맵에서 위치 보기</a></p>';
-    $("panel").innerHTML = html;
+    }
+    if (tab === "vs") html = compareHtml(p);
 
+    var panel = $("panel"), old = panel.querySelector(".pbody");
+    var keep = old && panel.dataset.view === p.name + tab ? old.scrollTop : 0;
+    var opened = [].map.call(panel.querySelectorAll("details"), function (d) { return d.open; });
+    panel.innerHTML = head + '<div class="pbody" role="tabpanel">' + html + "</div>";
+    panel.querySelectorAll("details").forEach(function (d, i) { d.open = !!opened[i]; });
+    panel.querySelector(".pbody").scrollTop = keep;
+    panel.dataset.view = p.name + tab;
+    panel.querySelectorAll("[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () { state.tab = b.dataset.tab; renderPanel(); });
+    });
+
+    bindCompare(p);
     $("panel").querySelectorAll("[data-line]").forEach(function (b) {
       b.addEventListener("click", function () { state.line = +b.dataset.line; renderPanel(); });
     });
-    if (r) lineChart($("rideChart"), HOURS, [
+    if (r && $("rideChart")) lineChart($("rideChart"), HOURS, [
       { name: "승차", color: "var(--on)", values: r.on }, { name: "하차", color: "var(--off)", values: r.off }
     ], { title: p.name + "역 시간대별 승하차", every: 3, mark: [state.hour], unit: "명" });
-    if (line) lineChart($("conChart"), SLOTS, Object.keys(line.con[day]).map(function (d, i) {
+    if (line && $("conChart")) lineChart($("conChart"), SLOTS, Object.keys(line.con[day]).map(function (d, i) {
       return { name: d, color: ["var(--dir1)", "var(--dir2)"][i], values: line.con[day][d] };
     }), { title: p.name + "역 혼잡도", every: 6, mark: slotsOf(state.hour), unit: "%", min: 100 });
+  }
+
+  /* ---------- 역 상세: 해석 정보 ---------- */
+  function total(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function level(v) { return v <= 34 ? "앉아 갈 수 있는 수준" : v <= 100 ? "서서 가는 수준" : "정원 초과"; }
+  function dayPeak(p, day) {
+    var best = null;
+    p.lines.forEach(function (l) {
+      for (var i = 0; i < 20; i++) {
+        var c = lineCon(l, day, i);
+        if (c && (!best || c.v > best.v)) { best = c; best.line = l.line; }
+      }
+    });
+    return best;
+  }
+  function factsHtml(p, line) {
+    var r = ride(p, state.day), items = [];
+    if (r) {
+      // 아침(07~10시), 저녁(17~20시)의 승차와 하차 비교
+      [["아침 07~10시", [2, 3, 4]], ["저녁 17~20시", [12, 13, 14]]].forEach(function (w) {
+        var on = 0, off = 0;
+        w[1].forEach(function (i) { on += r.on[i]; off += r.off[i]; });
+        if (!on || !off) return;
+        var more = on >= off ? "타는" : "내리는", ratio = Math.max(on, off) / Math.min(on, off);
+        items.push(w[0] + ": 승차 " + num(on) + "명, 하차 " + num(off) + "명 (" + more + " 사람이 " + ratio.toFixed(1) + "배)");
+      });
+    }
+    if (line) {
+      Object.keys(line.con[state.day]).forEach(function (d) {
+        var lo = null, hi = null;
+        // 07:00~22:00 (슬롯 3~32) 안에서 비교
+        for (var s = 3; s <= 32; s++) {
+          var v = line.con[state.day][d][s];
+          if (v == null) continue;
+          if (!lo || v < lo.v) lo = { v: v, s: s };
+          if (!hi || v > hi.v) hi = { v: v, s: s };
+        }
+        if (hi && hi.v > 0) items.push(line.line + "호선 " + d + ": 가장 한산한 " + SLOTS[lo.s] + " " + lo.v + "%, 가장 붐비는 " + SLOTS[hi.s] + " " + hi.v + "% (07~22시)");
+      });
+    }
+    return items.length ? '<h3>한눈에 보기</h3><ul class="facts">' + items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" : "";
+  }
+  function daysHtml(p) {
+    var rows = ["wd", "sa", "su"].map(function (d) {
+      var r = ride(p, d), k = dayPeak(p, d);
+      return '<tr><td>' + DAY_NAMES[d] + '</td><td>' + (r ? num(total(r.on)) : "-") + '</td><td>' + (r ? num(total(r.off)) : "-") +
+        '</td><td>' + (k ? k.v + "%" : "-") + "</td></tr>";
+    }).join("");
+    return '<h3>요일별 비교</h3><table class="mini"><thead><tr><th>요일</th><th>하루 승차</th><th>하루 하차</th><th>최고 혼잡도</th></tr></thead><tbody>' + rows + "</tbody></table>";
+  }
+  function compareHtml(p) {
+    var other = state.vs && state.vs !== p.name ? byName[state.vs] : null;
+    var html = '<h3>다른 역과 비교</h3><div class="compare"><input type="search" id="vs" list="stationList" aria-label="비교할 역" placeholder="비교할 역 이름" value="' +
+      esc(other ? other.name : "") + '">' + (other ? '<button type="button" id="vsClear">비교 끄기</button>' : "") + "</div>";
+    if (!other) return html;
+    function cells(q) {
+      var r = ride(q, state.day), k = dayPeak(q, state.day);
+      return [r ? num(total(r.on)) + "명" : "-", r ? num(total(r.off)) + "명" : "-",
+        r ? num(r.on[state.hour] + r.off[state.hour]) + "명" : "-", k ? k.v + "%" : "-"];
+    }
+    var a = cells(p), b = cells(other);
+    html += '<table class="mini"><thead><tr><th></th><th>' + esc(p.name) + "</th><th>" + esc(other.name) + "</th></tr></thead><tbody>" +
+      ["하루 승차", "하루 하차", HOURS[state.hour] + " 승하차", "최고 혼잡도"].map(function (n, i) {
+        return "<tr><td>" + n + "</td><td>" + a[i] + "</td><td>" + b[i] + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    if (ride(p, state.day) && ride(other, state.day)) {
+      html += '<div class="keys"><span><b style="background:var(--dir1)"></b>' + esc(p.name) + '</span><span><b style="background:var(--dir2)"></b>' +
+        esc(other.name) + '</span><span>시간대별 승차+하차</span></div><div class="chart" id="vsChart"></div>';
+    }
+    return html;
+  }
+  function bindCompare(p) {
+    var input = $("vs");
+    if (input) input.addEventListener("change", function () {
+      var q = this.value.trim(), hit = byName[q] || byName[q.replace(/역$/, "")];
+      if (hit) { state.vs = hit.name; renderPanel(); syncUrl(); }
+    });
+    if ($("vsClear")) $("vsClear").addEventListener("click", function () { state.vs = null; renderPanel(); syncUrl(); });
+    var other = state.vs && state.vs !== p.name ? byName[state.vs] : null;
+    if (other && $("vsChart")) {
+      var sums = function (q) { var r = ride(q, state.day); return r.on.map(function (v, i) { return v + r.off[i]; }); };
+      lineChart($("vsChart"), HOURS, [
+        { name: p.name, color: "var(--dir1)", values: sums(p) }, { name: other.name, color: "var(--dir2)", values: sums(other) }
+      ], { title: p.name + "역과 " + other.name + "역 비교", every: 3, mark: [state.hour], unit: "명" });
+    }
+  }
+
+  /* ---------- 노선 필터 / 주소 ---------- */
+  function renderFilter() {
+    $("lineFilter").innerHTML = '<button type="button" data-v="0">전체 노선</button>' +
+      LINES.map(function (ln) { return '<button type="button" data-v="' + ln + '">' + badge(ln) + ln + "호선</button>"; }).join("");
+    pressed("lineFilter", state.filter);
+  }
+  // 고른 노선에 없는 역이 선택돼 있으면, 그 노선에서 승하차가 가장 많은 역으로 바꿈
+  function keepSelectionOnLine(ln) {
+    if (!ln || onLine(byName[state.sel], ln)) return false;
+    var best = null, most = -1;
+    places.forEach(function (p) {
+      if (!onLine(p, ln)) return;
+      var r = ride(p, state.day, ln), v = r ? total(r.on) + total(r.off) : 0;
+      if (v > most) { most = v; best = p; }
+    });
+    state.sel = best.name; state.line = ln;
+    return true;
+  }
+  function setFilter(ln) {
+    state.filter = ln;
+    if (keepSelectionOnLine(ln)) renderPanel();
+    pressed("lineFilter", ln);
+    renderScrub(); renderMap(); renderRanks();
+    setHeat("line", ln);
+    if (map) {
+      var b = new kakao.maps.LatLngBounds();
+      places.forEach(function (p) { if (onLine(p, ln)) b.extend(new kakao.maps.LatLng(p.lat, p.lng)); });
+      if (ln) map.setBounds(b); else { map.setLevel(8); map.setCenter(new kakao.maps.LatLng(37.545, 126.99)); }
+    }
+    syncUrl();
+  }
+  function syncUrl() {
+    if (timer) return;          // 재생 중에는 주소를 바꾸지 않음
+    var q = new URLSearchParams({ station: state.sel, day: state.day, hour: state.hour });
+    if (state.filter) q.set("line", state.filter);
+    if (state.vs) q.set("vs", state.vs);
+    history.replaceState(null, "", "?" + q.toString());
+  }
+  function readUrl() {
+    var q = new URLSearchParams(location.search);
+    if (byName[q.get("station")]) state.sel = q.get("station");
+    if (byName[q.get("vs")]) state.vs = q.get("vs");
+    if (DAY_NAMES[q.get("day")]) state.day = q.get("day");
+    var h = q.get("hour"), l = +q.get("line");
+    if (h !== null && +h >= 0 && +h < 20) state.hour = Math.floor(+h);
+    if (LINES.indexOf(l) >= 0) state.filter = l;
+    document.querySelectorAll("[data-day]").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.day === state.day)); });
   }
 
   /* ---------- 순위 ---------- */
@@ -378,81 +623,236 @@
     var day = state.day, hr = state.hour;
     var rides = [], cons = [];
     places.forEach(function (p) {
-      var r = ride(p, day);
-      if (r) rides.push({ p: p, lines: p.lines.map(function (l) { return l.line; }), v: r.on[hr] + r.off[hr], color: "#8b96a8" });
+      var r = ride(p, day, state.filter);
+      if (r) {
+        var v = state.metric === "on" ? r.on[hr] : state.metric === "off" ? r.off[hr] : r.on[hr] + r.off[hr];
+        rides.push({ p: p, lines: p.lines.map(function (l) { return l.line; }), v: v, color: state.metric === "on" ? "var(--on)" : state.metric === "off" ? "var(--off)" : "#8b96a8" });
+      }
       p.lines.forEach(function (l) {
+        if (state.filter && l.line !== state.filter) return;
         var c = lineCon(l, day, hr);
         if (c) cons.push({ p: p, line: l.line, lines: [l.line], v: c.v, extra: c.dir + " " + SLOTS[c.slot], color: conColor(c.v) });
       });
     });
     var desc = function (a, b) { return b.v - a.v; };
-    $("rankRideHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " 승차와 하차를 더한 일평균";
+    $("rankRideHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " " + { sum: "승차와 하차를 더한", on: "승차", off: "하차" }[state.metric] + " 일평균";
     $("rankConHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " 최고 혼잡도";
-    rankList($("rankRide"), rides.sort(desc).slice(0, 10), "명");
-    rankList($("rankCon"), cons.sort(desc).slice(0, 10), "%");
+    rankList($("rankRide"), rides.sort(desc).slice(0, state.top), "명");
+    rankList($("rankCon"), cons.sort(desc).slice(0, state.top), "%");
   }
 
   /* ---------- 히트맵 ---------- */
-  function renderHeat() {
-    var day = state.day;
-    var html = "<thead><tr><th>노선</th>" + HOURS.map(function (t) { return "<th>" + t.replace("시", "") + "</th>"; }).join("") + "</tr></thead><tbody>";
-    [1, 2, 3, 4, 5, 6, 7, 8].forEach(function (ln) {
-      html += "<tr><th>" + badge(ln) + "</th>";
-      HOURS.forEach(function (t, i) {
-        var best = null;
-        places.forEach(function (p) {
-          p.lines.forEach(function (l) {
-            if (l.line !== ln) return;
-            var c = lineCon(l, day, i);
-            if (c && (!best || c.v > best.v)) { best = c; best.name = p.name; }
-          });
-        });
-        var v = best ? best.v : null;
-        html += '<td class="' + (i === state.hour ? "cur" : "") + '"><button type="button" data-hour="' + i + '" style="background:' + conColor(v) +
-          ";color:" + (v >= 60 ? "#fff" : "#17212f") + '" data-tip="' + esc(best ? ln + "호선 " + t + " · " + best.name + " " + best.dir + " " + v + "%" : "자료 없음") + '">' +
-          (v == null ? "-" : Math.round(v)) + "</button></td>";
+  var heat = { line: 0, unit: 60, dir: "", sort: "order" };   // line 0 = 전체 노선
+  var LINES = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  // 열 하나가 포함하는 30분 슬롯
+  function heatCols() {
+    if (heat.unit === 30) {
+      return SLOTS.map(function (t, s) {
+        var hour = 0;
+        for (var i = 0; i < 20; i++) if (slotsOf(i).indexOf(s) >= 0) hour = i;
+        return { label: t, head: t, slots: [s], hour: hour };
       });
-      html += "</tr>";
+    }
+    return HOURS.map(function (t, i) { return { label: t, head: t.replace("시", ""), slots: slotsOf(i), hour: i }; });
+  }
+  function maxIn(l, dir, slots) {
+    var best = null, all = l.con[state.day] || {};
+    Object.keys(all).forEach(function (d) {
+      if (dir && d !== dir) return;
+      slots.forEach(function (s) {
+        var v = all[d][s];
+        if (v != null && (!best || v > best.v)) best = { v: v, dir: d, slot: s };
+      });
     });
-    $("heat").innerHTML = html + "</tbody>";
+    return best;
+  }
+  function lineStations(ln) {
+    var list = [];
+    places.forEach(function (p) {
+      p.lines.forEach(function (l) { if (l.line === ln && l.con[state.day]) list.push({ p: p, l: l }); });
+    });
+    // 역번호 순. 동묘앞(159)은 실제로 동대문(155)과 신설동(156) 사이
+    var key = function (x) { return x.l.id === 159 ? 155.5 : x.l.id; };
+    return list.sort(function (a, b) { return key(a) - key(b); });
+  }
+
+  function renderHeat() {
+    var cols = heatCols(), box = $("heatScroll"), sx = box.scrollLeft, sy = box.scrollTop;
+    var rows;
+    if (!heat.line) {
+      rows = LINES.map(function (ln) {
+        var list = lineStations(ln);
+        return {
+          head: '<button type="button" data-open="' + ln + '" aria-label="' + ln + '호선 역별 보기">' + badge(ln) + "</button>",
+          cells: cols.map(function (c) {
+            var best = null;
+            list.forEach(function (x) {
+              var m = maxIn(x.l, "", c.slots);
+              if (m && (!best || m.v > best.v)) { best = m; best.name = x.p.name; }
+            });
+            if (best) best.line = ln;
+            return best;
+          })
+        };
+      });
+    } else {
+      rows = lineStations(heat.line).map(function (x) {
+        return {
+          name: x.p.name,
+          head: '<button type="button" data-station="' + esc(x.p.name) + '">' + esc(x.p.name) + "</button>",
+          cells: cols.map(function (c) {
+            var m = maxIn(x.l, heat.dir, c.slots);
+            if (m) { m.name = x.p.name; m.line = heat.line; }
+            return m;
+          })
+        };
+      });
+      if (heat.sort === "max") {
+        var top = function (r) { return Math.max.apply(null, r.cells.map(function (m) { return m ? m.v : -1; })); };
+        rows.sort(function (a, b) { return top(b) - top(a); });
+      }
+    }
+
+    var peak = null;
+    rows.forEach(function (r) { r.cells.forEach(function (m) { if (m && (!peak || m.v > peak.v)) peak = m; }); });
+    $("heatPeak").textContent = peak
+      ? "가장 붐비는 곳: " + peak.line + "호선 " + peak.name + "역 " + peak.dir + ", " + SLOTS[peak.slot] + " " + peak.v + "%"
+      : "자료가 없습니다.";
+
+    var first = heat.line ? 132 : 48, cell = heat.unit === 30 || heat.line ? 46 : 40;
+    var html = '<colgroup><col style="width:' + first + 'px">' + cols.map(function () { return "<col>"; }).join("") + "</colgroup>" +
+      "<thead><tr><th>" + (heat.line ? "역" : "노선") + "</th>" + cols.map(function (c) { return "<th>" + c.head + "</th>"; }).join("") + "</tr></thead><tbody>";
+    rows.forEach(function (r) {
+      html += "<tr><th>" + r.head + "</th>" + r.cells.map(function (m, i) {
+        var c = cols[i], v = m ? m.v : null;
+        var tipText = m ? m.line + "호선 " + m.name + " " + m.dir + " · " + SLOTS[m.slot] + " " + v + "%" : "자료 없음";
+        return '<td class="' + (c.hour === state.hour ? "cur" : "") + '"><button type="button" data-hour="' + c.hour + '" data-name="' + esc(m ? m.name : "") +
+          '" data-line="' + (m ? m.line : "") + '" style="background:' + conColor(v) + ";color:" + (v >= 60 ? "#fff" : "#17212f") +
+          '" data-tip="' + esc(tipText) + '">' + (v == null ? "-" : Math.round(v)) + "</button></td>";
+      }).join("") + "</tr>";
+    });
+    var table = $("heat");
+    table.innerHTML = html + "</tbody>";
+    table.style.minWidth = (first + cols.length * cell) + "px";
+    box.scrollLeft = sx; box.scrollTop = sy;
+
+    $("heatHint").textContent = heat.line
+      ? "칸의 숫자는 그 역의 최고 혼잡도(%)입니다. 칸을 누르면 그 역과 시간이 위 화면에 표시됩니다."
+      : "칸의 숫자는 그 노선에서 가장 붐비는 역·방향의 혼잡도(%)입니다. 노선 번호를 누르면 역별로 볼 수 있습니다.";
+  }
+
+  function pressed(group, value) {
+    $(group).querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === String(value))); });
+  }
+  function renderHeatControls() {
+    $("heatLines").innerHTML = '<button type="button" data-v="0">전체 노선</button>' +
+      LINES.map(function (ln) { return '<button type="button" data-v="' + ln + '">' + badge(ln) + ln + "호선</button>"; }).join("");
+    pressed("heatLines", heat.line);
+    var dirs = [];
+    if (heat.line) {
+      lineStations(heat.line).forEach(function (x) {
+        Object.keys(x.l.con[state.day]).forEach(function (d) { if (dirs.indexOf(d) < 0) dirs.push(d); });
+      });
+    }
+    if (dirs.indexOf(heat.dir) < 0) heat.dir = "";
+    $("heatDir").innerHTML = heat.line
+      ? '<button type="button" data-v="">양방향 중 큰 값</button>' + dirs.map(function (d) { return '<button type="button" data-v="' + esc(d) + '">' + esc(d) + "</button>"; }).join("")
+      : "";
+    if (heat.line) pressed("heatDir", heat.dir);
+    $("heatSort").hidden = !heat.line;
+  }
+  function setHeat(key, value) {
+    heat[key] = value;
+    renderHeatControls();
+    pressed("heatUnit", heat.unit);
+    pressed("heatSort", heat.sort);
+    renderHeat();
+    $("heatScroll").scrollTop = 0;
+  }
+  function bindHeat() {
+    [["heatLines", "line", Number], ["heatUnit", "unit", Number], ["heatDir", "dir", String], ["heatSort", "sort", String]].forEach(function (g) {
+      $(g[0]).addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (b) setHeat(g[1], g[2](b.dataset.v));
+      });
+    });
+    $("heat").addEventListener("click", function (e) {
+      var open = e.target.closest("[data-open]"), st = e.target.closest("[data-station]"), cell = e.target.closest("[data-hour]");
+      if (open) { setHeat("line", +open.dataset.open); return; }
+      if (st) { select(st.dataset.station, heat.line, true); $("panel").scrollIntoView({ block: "nearest" }); return; }
+      if (!cell) return;
+      stop();
+      if (heat.line && cell.dataset.name) { state.sel = cell.dataset.name; state.line = heat.line; }
+      setHour(+cell.dataset.hour);
+    });
+    renderHeatControls();
   }
 
   /* ---------- 시간 막대 / 지도 ---------- */
-  function renderScrub() {
-    var totals = new Array(20).fill(0);
+  var totals = { on: [], off: [] };
+  function renderScrub() {          // 요일이 바뀔 때만 막대를 다시 만든다
+    totals.on = new Array(20).fill(0); totals.off = new Array(20).fill(0);
     places.forEach(function (p) {
-      var r = ride(p, state.day);
-      if (r) r.on.forEach(function (v, i) { totals[i] += v; });
+      var r = ride(p, state.day, state.filter);
+      if (r) for (var i = 0; i < 20; i++) { totals.on[i] += r.on[i]; totals.off[i] += r.off[i]; }
     });
-    var max = Math.max.apply(null, totals) || 1;
-    $("dayBars").innerHTML = totals.map(function (v, i) {
-      return '<button type="button" data-hour="' + i + '" aria-pressed="' + (i === state.hour) + '" aria-label="' + HOURS[i] + " 승차 " + num(v) + '명" data-tip="' + HOURS[i] + " · 승차 " + num(v) + '명"><i style="height:' + Math.max(v / max * 100, 1) + '%"></i></button>';
+    var max = Math.max.apply(null, totals.on.concat(totals.off)) || 1;
+    $("dayBars").innerHTML = '<span id="playhead"></span>' + HOURS.map(function (t, i) {
+      var text = t + " · 승차 " + num(totals.on[i]) + "명, 하차 " + num(totals.off[i]) + "명";
+      return '<button type="button" data-hour="' + i + '" aria-label="' + text + '" data-tip="' + text + '">' +
+        '<i class="on" style="height:' + Math.max(totals.on[i] / max * 100, 1) + '%"></i>' +
+        '<i class="off" style="height:' + Math.max(totals.off[i] / max * 100, 1) + '%"></i></button>';
     }).join("");
+    $("barCaption").textContent = "막대: " + (state.filter ? state.filter + "호선" : "전체 역") + " 승차·하차 인원";
+    markScrub();
+  }
+  function markScrub() {
+    $("dayBars").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.hour === state.hour)); });
     $("clock").textContent = HOURS[state.hour];
-    $("total").textContent = DAY_NAMES[state.day] + " 전체 승차 " + num(totals[state.hour]) + "명";
-    $("hourRange").value = state.hour;
+    $("total").textContent = DAY_NAMES[state.day] + " " + (state.filter ? state.filter + "호선" : "전체") + " 승차 " + num(totals.on[state.hour]) + "명, 하차 " + num(totals.off[state.hour]) + "명";
+    if (!timer) { $("hourRange").value = state.hour; movePlayhead(state.hour); }
+  }
+  function movePlayhead(pos) { $("playhead").style.left = Math.min(pos, 19) * 5 + "%"; }
+
+  var mapMax = 1;
+  function sizeOf(name, total) {
+    // 확대할수록 원을 키워, 넓게 볼 때 서로 덜 겹치게 함
+    var level = map.getLevel();
+    var scale = level >= 9 ? 0.6 : level === 8 ? 0.75 : level === 7 ? 0.9 : level >= 5 ? 1.1 : 1.3;
+    var size = (9 + Math.sqrt(total / mapMax) * 22) * scale;
+    return name === state.sel ? Math.max(size, 20) : size;
   }
   function renderMap() {
     if (!map) return;
-    var max = 1;
+    mapMax = 1;
     places.forEach(function (p) {
-      var r = ride(p, state.day);
-      if (r) r.on.forEach(function (v, i) { max = Math.max(max, v + r.off[i]); });
+      var r = ride(p, state.day, state.filter);
+      p.sum = r ? r.on.map(function (v, i) { return v + r.off[i]; }) : null;   // 재생 중 재사용
+      if (p.sum) mapMax = Math.max(mapMax, Math.max.apply(null, p.sum));
     });
     places.forEach(function (p) {
-      var r = ride(p, state.day), c = placeCon(p, state.day, state.hour), el = dots[p.name];
-      var total = r ? r.on[state.hour] + r.off[state.hour] : 0;
-      // 확대할수록 원을 키워, 넓게 볼 때 서로 덜 겹치게 함
-      var level = map.getLevel();
-      var scale = level >= 9 ? 0.6 : level === 8 ? 0.75 : level === 7 ? 0.9 : level >= 5 ? 1.1 : 1.3;
-      var size = (9 + Math.sqrt(total / max) * 22) * scale;
-      if (p.name === state.sel) size = Math.max(size, 20);
-      el.dataset.label = p.name + "역" + (c ? " " + c.v + "%" : "");
-      overlays[p.name].setZIndex(p.name === state.sel ? 1000 : Math.round(100 - size));   // 작은 원이 위에
+      var c = placeCon(p, state.day, state.hour, state.filter), el = dots[p.name];
+      var shown = onLine(p, state.filter);
+      if (!!overlays[p.name].getMap() !== shown) overlays[p.name].setMap(shown ? map : null);
+      var total = p.sum ? p.sum[state.hour] : 0;
+      var size = sizeOf(p.name, total);
       el.style.width = el.style.height = size + "px";
       el.style.background = conColor(c && c.v);
       el.classList.toggle("sel", p.name === state.sel);
-      el.dataset.tip = p.name + "역 · " + (r ? "승하차 " + num(total) + "명" : "승하차 자료 없음") + (c ? " · 혼잡도 " + c.v + "%" : "");
+      el.dataset.label = p.name + "역" + (c ? " " + c.v + "%" : "");
+      overlays[p.name].setZIndex(p.name === state.sel ? 1000 : Math.round(100 - size));   // 작은 원이 위에
+      el.dataset.tip = p.name + "역 · " + (p.sum ? "승하차 " + num(total) + "명" : "승하차 자료 없음") + (c ? " · 혼잡도 " + c.v + "%" : "");
+    });
+  }
+  // 재생 중: 두 시간대 사이 원 크기를 이어서 움직임 (숫자는 실제 시간대 값만 표시)
+  function tweenDots(pos) {
+    if (!map) return;
+    var a = Math.floor(pos), b = Math.min(a + 1, 19), t = pos - a;
+    places.forEach(function (p) {
+      if (!p.sum) return;
+      var el = dots[p.name];
+      el.style.width = el.style.height = sizeOf(p.name, p.sum[a] + (p.sum[b] - p.sum[a]) * t) + "px";
     });
   }
   function initMap() {
@@ -472,14 +872,21 @@
       });
       kakao.maps.event.addListener(map, "zoom_changed", renderMap);
       renderMap();
+      if (state.filter) setFilter(state.filter);
     });
   }
 
-  function renderAll() { renderScrub(); renderMap(); renderPanel(); renderRanks(); renderHeat(); }
-  function setHour(i) { state.hour = i; renderAll(); }
+  function renderAll() { renderScrub(); renderMap(); renderPanel(); renderRanks(); renderHeat(); syncUrl(); }
+  function setHour(i) {             // 시간만 바뀌면 필요한 부분만 갱신
+    state.hour = i;
+    markScrub(); renderMap(); renderPanel(); renderRanks(); markHeat(); syncUrl();
+  }
+  function markHeat() {
+    $("heat").querySelectorAll("td button").forEach(function (b) { b.parentNode.classList.toggle("cur", +b.dataset.hour === state.hour); });
+  }
   function select(name, line, pan) {
     state.sel = name; state.line = line;
-    renderPanel(); renderMap();
+    renderPanel(); renderMap(); syncUrl();
     if (pan && map) map.panTo(new kakao.maps.LatLng(byName[name].lat, byName[name].lng));
   }
   /* ---------- 현재 위치 ---------- */
@@ -530,7 +937,34 @@
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   }
 
-  function stop() { clearInterval(timer); timer = null; $("play").textContent = "재생"; }
+  var SEC_PER_HOUR = 1.1, playPos = 0, lastTime = null;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(now) {
+    if (!timer) return;
+    if (lastTime !== null) playPos = (playPos + Math.min(now - lastTime, 100) / 1000 / SEC_PER_HOUR) % 20;
+    lastTime = now;
+    var h = Math.floor(playPos), pos = reduceMotion ? h : Math.min(playPos, 19);
+    if (h !== state.hour) setHour(h);
+    $("hourRange").value = pos;
+    movePlayhead(pos);
+    if (!reduceMotion) tweenDots(pos);
+    timer = requestAnimationFrame(frame);
+  }
+  function play() {
+    playPos = state.hour; lastTime = null;
+    $("hourRange").step = "any";
+    document.body.classList.add("playing");
+    $("play").textContent = "멈춤";
+    timer = requestAnimationFrame(frame);
+  }
+  function stop() {
+    if (!timer) return;
+    cancelAnimationFrame(timer); timer = null;
+    document.body.classList.remove("playing");
+    $("hourRange").step = "1";
+    $("play").textContent = "재생";
+    markScrub(); renderMap(); syncUrl();
+  }
 
   function bind() {
     $("locate").addEventListener("click", locate);
@@ -541,14 +975,29 @@
         renderAll();
       });
     });
-    $("hourRange").addEventListener("input", function () { stop(); setHour(+this.value); });
+    $("hourRange").addEventListener("input", function () { var h = Math.round(+this.value); stop(); setHour(h); });
     $("dayBars").addEventListener("click", function (e) { var b = e.target.closest("[data-hour]"); if (b) { stop(); setHour(+b.dataset.hour); } });
-    $("heat").addEventListener("click", function (e) { var b = e.target.closest("[data-hour]"); if (b) { stop(); setHour(+b.dataset.hour); } });
-    $("play").addEventListener("click", function () {
-      if (timer) { stop(); return; }
-      this.textContent = "멈춤";
-      timer = setInterval(function () { setHour((state.hour + 1) % 20); }, 1100);
+    bindHeat();
+    renderFilter();
+    $("lineFilter").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) setFilter(+b.dataset.v); });
+    $("rankMetric").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (b) { state.metric = b.dataset.v; pressed("rankMetric", state.metric); renderRanks(); }
     });
+    $("rankMore").addEventListener("click", function () {
+      state.top = state.top === 10 ? 30 : 10;
+      this.textContent = state.top === 10 ? "순위 30곳까지 보기" : "순위 10곳만 보기";
+      this.setAttribute("aria-pressed", String(state.top === 30));
+      renderRanks();
+    });
+    $("share").addEventListener("click", function () {
+      var btn = this;
+      stop(); syncUrl();
+      var done = function (t) { btn.textContent = t; setTimeout(function () { btn.textContent = "이 화면 주소 복사"; }, 2000); };
+      if (!navigator.clipboard) { done("주소창의 주소를 복사해 주세요"); return; }
+      navigator.clipboard.writeText(location.href).then(function () { done("주소를 복사했습니다"); }, function () { done("주소창의 주소를 복사해 주세요"); });
+    });
+    $("play").addEventListener("click", function () { if (timer) stop(); else play(); });
     ["rankRide", "rankCon"].forEach(function (id) {
       $(id).addEventListener("click", function (e) {
         var b = e.target.closest("[data-name]");
@@ -585,9 +1034,10 @@
       $("stationList").innerHTML = places.map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join("");
       $("period").textContent = data.ridershipPeriod[0] + " ~ " + data.ridershipPeriod[1];
       state.sel = byName["강남"] ? "강남" : places[0].name;
-      var q = new URLSearchParams(location.search);
-      if (byName[q.get("station")]) state.sel = q.get("station");
+      readUrl();
       bind();
+      if (state.filter) heat.line = state.filter;
+      renderHeatControls();
       renderAll();
       initMap();
     })
