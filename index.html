@@ -24,7 +24,9 @@
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
-  .datechip { background: var(--ink); color: #fff; border-radius: 10px; padding: 9px 14px; font-weight: 700; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 7px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
   input[type=search] { width: 220px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
   .box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
   .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
@@ -34,7 +36,7 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 12px; color: var(--muted); padding: 10px 18px; border-bottom: 1px solid var(--line); }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-  .dot { position: relative; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(61,39,146,.65), 0 2px 6px rgba(23,33,47,.28); cursor: pointer; transition: width .25s, height .25s, background-color .25s, transform .12s; }
+  .dot { position: relative; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(23,33,47,.18), 0 2px 6px rgba(23,33,47,.28); cursor: pointer; transition: width .25s, height .25s, background-color .25s, transform .12s; }
   .dot:hover { transform: scale(1.3); }
   .dot.sel { border-width: 3px; box-shadow: 0 0 0 3px var(--ink), 0 4px 12px rgba(23,33,47,.4); }
   .dot.sel::after { content: attr(data-label); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
@@ -102,9 +104,13 @@
   <header>
     <div class="title">
       <h1>서울 지하철, 시간대별 흐름</h1>
-      <p id="subtitle">서울교통공사 1~8호선, 2025년 크리스마스의 승하차와 열차 혼잡도</p>
+      <p id="subtitle">서울교통공사 1~8호선 승하차와 열차 혼잡도</p>
     </div>
-    <div class="datechip">2025년 12월 25일 (목, 공휴일)</div>
+    <div class="seg" role="group" aria-label="요일 구분">
+      <button type="button" data-day="wd" aria-pressed="true">평일</button>
+      <button type="button" data-day="sa" aria-pressed="false">토요일</button>
+      <button type="button" data-day="su" aria-pressed="false">일요일</button>
+    </div>
     <input type="search" id="search" list="stationList" placeholder="역 이름 검색 (예: 신림)" aria-label="역 이름 검색">
     <datalist id="stationList"></datalist>
   </header>
@@ -163,11 +169,11 @@
 
   <footer>
     <ul>
-      <li>승하차: <a href="https://www.data.go.kr/data/15048032/fileData.do" target="_blank" rel="noopener">서울교통공사 역별 일별 시간대별 승하차인원</a>의 2025년 12월 25일 하루 기록입니다.</li>
-      <li>혼잡도: <a href="https://www.data.go.kr/data/15071311/fileData.do" target="_blank" rel="noopener">서울교통공사 지하철혼잡도정보</a> 2025-11-30 기준의 '일요일' 값입니다. 날짜별 혼잡도는 공개되지 않아 12월 25일에 측정한 값이 아닙니다. 100%는 열차 정원만큼 탄 상태입니다.</li>
+      <li>승하차: <a href="https://www.data.go.kr/data/15048032/fileData.do" target="_blank" rel="noopener">서울교통공사 역별 일별 시간대별 승하차인원</a>, <span id="period"></span> 일평균. 평일 평균에서는 공휴일을 뺐습니다.</li>
+      <li>혼잡도: <a href="https://www.data.go.kr/data/15071311/fileData.do" target="_blank" rel="noopener">서울교통공사 지하철혼잡도정보</a>, 2026-09-30 기준 30분 단위 값. 100%는 열차 정원만큼 탄 상태입니다.</li>
       <li>역 좌표: Kakao Local 검색 값(2026-12-21 조회). 서울교통공사 좌표 파일은 일부 역이 실제 위치와 크게 달라 쓰지 않았습니다.</li>
       <li>9호선, 코레일·민자 노선 구간은 이 자료에 없습니다. 일부 환승역의 승하차는 한 노선에 합산되어 있습니다.</li>
-      <li>실시간 값이 아닙니다.</li>
+      <li>실시간 값이 아닙니다. 승하차는 평균, 혼잡도는 기준일의 통계입니다.</li>
     </ul>
   </footer>
 </div>
@@ -178,7 +184,7 @@
 (function () {
   "use strict";
   var LINE_COLORS = { 1: "#0052A4", 2: "#00A84D", 3: "#EF7C1C", 4: "#00A5DE", 5: "#996CAC", 6: "#CD7C2F", 7: "#747F00", 8: "#E6186C" };
-  var DAY_NAMES = { d: "12월 25일" };
+  var DAY_NAMES = { wd: "평일", sa: "토요일", su: "일요일" };
   var HOURS = ["~06시"];
   for (var h = 6; h < 24; h++) HOURS.push((h < 10 ? "0" : "") + h + "시");
   HOURS.push("24시~");
@@ -195,7 +201,7 @@
     return [s, s + 1];
   }
 
-  var places = [], byName = {}, state = { day: "d", hour: 3, sel: null, line: null };
+  var places = [], byName = {}, state = { day: "wd", hour: 3, sel: null, line: null };
   var map = null, dots = {}, overlays = {}, timer = null;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -319,7 +325,7 @@
     if (peak) html += "<dt>가장 붐비는 때</dt><dd>" + SLOTS[peak.slot] + " " + peak.line + "호선 " + peak.dir + " " + peak.v + "%</dd>";
     html += "</dl>";
 
-    html += "<h3>시간대별 승하차 (" + DAY_NAMES[day] + ")</h3>";
+    html += "<h3>시간대별 승하차 (" + DAY_NAMES[day] + " 평균)</h3>";
     if (r) {
       html += '<div class="keys"><span><b style="background:var(--on)"></b>승차</span><span><b style="background:var(--off)"></b>하차</span></div><div class="chart" id="rideChart"></div>' +
         "<details><summary>승하차 표로 보기</summary>" + tableHtml(["시간", "승차", "하차"], HOURS.map(function (t, i) { return [t, num(r.on[i]), num(r.off[i])]; })) + "</details>";
@@ -380,7 +386,7 @@
       });
     });
     var desc = function (a, b) { return b.v - a.v; };
-    $("rankRideHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " 승차와 하차를 더한 인원";
+    $("rankRideHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " 승차와 하차를 더한 일평균";
     $("rankConHint").textContent = DAY_NAMES[day] + " " + HOURS[hr] + " 최고 혼잡도";
     rankList($("rankRide"), rides.sort(desc).slice(0, 10), "명");
     rankList($("rankCon"), cons.sort(desc).slice(0, 10), "%");
@@ -528,6 +534,13 @@
 
   function bind() {
     $("locate").addEventListener("click", locate);
+    document.querySelectorAll("[data-day]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.day = b.dataset.day;
+        document.querySelectorAll("[data-day]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        renderAll();
+      });
+    });
     $("hourRange").addEventListener("input", function () { stop(); setHour(+this.value); });
     $("dayBars").addEventListener("click", function (e) { var b = e.target.closest("[data-hour]"); if (b) { stop(); setHour(+b.dataset.hour); } });
     $("heat").addEventListener("click", function (e) { var b = e.target.closest("[data-hour]"); if (b) { stop(); setHour(+b.dataset.hour); } });
@@ -570,6 +583,7 @@
       places = data.places;
       places.forEach(function (p) { byName[p.name] = p; });
       $("stationList").innerHTML = places.map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join("");
+      $("period").textContent = data.ridershipPeriod[0] + " ~ " + data.ridershipPeriod[1];
       state.sel = byName["강남"] ? "강남" : places[0].name;
       var q = new URLSearchParams(location.search);
       if (byName[q.get("station")]) state.sel = q.get("station");

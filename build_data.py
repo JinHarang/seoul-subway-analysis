@@ -1,14 +1,17 @@
 """공공데이터포털 CSV 3종 -> data.json
 
 사용법: python build_data.py <ridership.csv> <congestion.csv> <coords.csv> <out.json>
-  ridership : 15048032 서울교통공사_역별 일별 시간대별 승하차인원 (2025) 중 2025-12-25
-  congestion: 15071311 서울교통공사_지하철혼잡도정보 (20251130, 과거 데이터) 중 일요일
+  ridership : 15048032 서울교통공사_역별 일별 시간대별 승하차인원 (2025)
+  congestion: 15071311 서울교통공사_지하철혼잡도정보 (20260930)
   coords    : 15099316 서울교통공사_1_8호선 역사 좌표 (20250814)
 """
 import collections, csv, datetime, io, json, os, re, sys
 
-TARGET_DATE = "2025-12-25"   # 공휴일. 혼잡도는 날짜별 자료가 없어 '일요일' 값을 사용
-CONGESTION_BASIS = "2025-11-30"
+# 2025년 평일 공휴일: 평일 평균에서 제외
+HOLIDAYS = {"2025-01-01", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-03-03",
+            "2025-05-05", "2025-05-06", "2025-06-03", "2025-06-06", "2025-08-15", "2025-10-03",
+            "2025-10-06", "2025-10-07", "2025-10-08", "2025-10-09", "2025-12-25"}
+DAYKEY = {"평일": "wd", "토요일": "sa", "일요일": "su"}
 
 
 def load(path):
@@ -35,9 +38,13 @@ def main(rid_path, con_path, crd_path, out_path):
     meta, dates = {}, set()
     for r in load(rid_path)[1:]:
         date, line, sid, name, kind = r[1], r[2], r[3].strip(), r[4], r[5]
-        if date != TARGET_DATE:
-            continue
-        day = "d"
+        d = datetime.date.fromisoformat(date)
+        if d.weekday() < 5:
+            if date in HOLIDAYS:
+                continue
+            day = "wd"
+        else:
+            day = "sa" if d.weekday() == 5 else "su"
         values = [int(v.replace(",", "") or 0) for v in r[6:26]]
         if not any(values):          # 운행/집계가 없는 날은 평균에서 제외
             continue
@@ -50,9 +57,7 @@ def main(rid_path, con_path, crd_path, out_path):
 
     con = collections.defaultdict(dict)                # 역번호 -> day -> 방향 -> [39]
     for r in load(con_path)[1:]:
-        if r[0] != "일요일":
-            continue
-        day, sid, direction = "d", r[2].strip(), r[4]
+        day, sid, direction = DAYKEY[r[0]], r[2].strip(), r[4]
         con[sid].setdefault(day, {})[direction] = [float(v) if v.strip() else None for v in r[5:44]]
         meta.setdefault(sid, (int(r[1][0]), clean(r[3])))
 
@@ -73,7 +78,7 @@ def main(rid_path, con_path, crd_path, out_path):
             continue
         place = places.setdefault(name, {"name": name, "lat": pos[0], "lng": pos[1], "lines": {}})
         item = place["lines"].setdefault(line, {"line": line, "ride": {}, "con": {}})
-        for day in ("d",):
+        for day in ("wd", "sa", "su"):
             n = len(days.get((sid, day), ()))
             if n:
                 item["ride"][day] = [[round(v / n) for v in sums[(sid, day, k)]] for k in ("승차", "하차")] + [n]
@@ -86,12 +91,12 @@ def main(rid_path, con_path, crd_path, out_path):
                 target[direction] = values
 
     out_places = [dict(p, lines=[p["lines"][k] for k in sorted(p["lines"])]) for p in places.values()]
-    out = {"date": TARGET_DATE, "congestionBasis": CONGESTION_BASIS,
+    out = {"ridershipPeriod": [min(dates), max(dates)], "congestionBasis": "2026-09-30",
            "places": out_places}
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 
-    print("places", len(out_places), "date", out["date"])
+    print("places", len(out_places), "period", out["ridershipPeriod"])
     print("no coords:", no_coord)
     print("no ridership:", [(p["name"], l["line"]) for p in out_places for l in p["lines"] if not l["ride"]])
 
